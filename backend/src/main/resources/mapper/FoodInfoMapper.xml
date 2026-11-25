@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.food.supervision.mapper.FoodInfoMapper">
+
+    <!-- 食品信息结果映射 -->
+    <resultMap id="BaseResultMap" type="com.food.supervision.entity.FoodInfo">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="brand" property="brand"/>
+        <result column="specification" property="specification"/>
+        <result column="unit" property="unit"/>
+        <result column="price" property="price"/>
+        <result column="shelf_life" property="shelfLife"/>
+        <result column="image" property="image"/>
+        <result column="description" property="description"/>
+        <result column="enterprise_id" property="enterpriseId"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="categoryName" property="categoryName"/>
+        <result column="enterpriseName" property="enterpriseName"/>
+    </resultMap>
+
+    <!-- 根据ID查询食品信息（关联分类和企业） -->
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT f.*, c.name AS categoryName, u.real_name AS enterpriseName
+        FROM food_info f
+        LEFT JOIN food_category c ON f.category_id = c.id
+        LEFT JOIN sys_user u ON f.enterprise_id = u.id
+        WHERE f.id = #{id}
+    </select>
+
+    <!-- 条件查询食品信息列表（关联分类和企业） -->
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT f.*, c.name AS categoryName, u.real_name AS enterpriseName
+        FROM food_info f
+        LEFT JOIN food_category c ON f.category_id = c.id
+        LEFT JOIN sys_user u ON f.enterprise_id = u.id
+        <where>
+            <if test="name != null and name != ''">
+                AND f.name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="categoryId != null">
+                AND f.category_id = #{categoryId}
+            </if>
+            <if test="status != null">
+                AND f.status = #{status}
+            </if>
+            <if test="enterpriseId != null">
+                AND f.enterprise_id = #{enterpriseId}
+            </if>
+        </where>
+        ORDER BY f.create_time DESC
+    </select>
+
+    <!-- 查询所有食品信息 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM food_info
+    </select>
+
+    <!-- 新增食品信息 -->
+    <insert id="insert" parameterType="com.food.supervision.entity.FoodInfo" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO food_info (name, category_id, brand, specification, unit, price, shelf_life, image, description, enterprise_id, status, create_time)
+        VALUES (#{name}, #{categoryId}, #{brand}, #{specification}, #{unit}, #{price}, #{shelfLife}, #{image}, #{description}, #{enterpriseId}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新食品信息 -->
+    <update id="update" parameterType="com.food.supervision.entity.FoodInfo">
+        UPDATE food_info
+        <set>
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="brand != null">brand = #{brand},</if>
+            <if test="specification != null">specification = #{specification},</if>
+            <if test="unit != null">unit = #{unit},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="shelfLife != null">shelf_life = #{shelfLife},</if>
+            <if test="image != null">image = #{image},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="enterpriseId != null">enterprise_id = #{enterpriseId},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除食品信息 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM food_info WHERE id = #{id}
+    </delete>
+
+    <!-- 根据分类ID统计食品数量 -->
+    <select id="countByCategoryId" parameterType="long" resultType="int">
+        SELECT COUNT(*) FROM food_info WHERE category_id = #{categoryId}
+    </select>
+
+</mapper>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.food.supervision.mapper.FoodCategoryMapper">
+
+    <!-- 食品分类结果映射 -->
+    <resultMap id="BaseResultMap" type="com.food.supervision.entity.FoodCategory">
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="image" property="image"/>
+        <result column="description" property="description"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 根据ID查询食品分类 -->
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT * FROM food_category WHERE id = #{id}
+    </select>
+
+    <!-- 条件查询食品分类列表 -->
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT * FROM food_category
+        <where>
+            <if test="name != null and name != ''">
+                AND name LIKE CONCAT('%', #{name}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 查询所有食品分类 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM food_category
+    </select>
+
+    <!-- 新增食品分类 -->
+    <insert id="insert" parameterType="com.food.supervision.entity.FoodCategory" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO food_category (name, image, description, sort_order, status, create_time)
+        VALUES (#{name}, #{image}, #{description}, #{sortOrder}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新食品分类信息 -->
+    <update id="update" parameterType="com.food.supervision.entity.FoodCategory">
+        UPDATE food_category
+        <set>
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="image != null">image = #{image},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="sortOrder != null">sort_order = #{sortOrder},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除食品分类 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM food_category WHERE id = #{id}
+    </delete>
+
+</mapper>

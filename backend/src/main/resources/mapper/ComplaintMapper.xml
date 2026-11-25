@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.food.supervision.mapper.ComplaintMapper">
+
+    <!-- 投诉反馈结果映射 -->
+    <resultMap id="BaseResultMap" type="com.food.supervision.entity.Complaint">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="image" property="image"/>
+        <result column="complaint_type" property="complaintType"/>
+        <result column="status" property="status"/>
+        <result column="reply" property="reply"/>
+        <result column="user_id" property="userId"/>
+        <result column="handler_id" property="handlerId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="userName" property="userName"/>
+        <result column="handlerName" property="handlerName"/>
+    </resultMap>
+
+    <!-- 根据ID查询投诉记录（关联投诉人和处理人） -->
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT c.*, u.real_name AS userName, h.real_name AS handlerName
+        FROM complaint c
+        LEFT JOIN sys_user u ON c.user_id = u.id
+        LEFT JOIN sys_user h ON c.handler_id = h.id
+        WHERE c.id = #{id}
+    </select>
+
+    <!-- 条件查询投诉记录列表（关联投诉人和处理人） -->
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT c.*, u.real_name AS userName, h.real_name AS handlerName
+        FROM complaint c
+        LEFT JOIN sys_user u ON c.user_id = u.id
+        LEFT JOIN sys_user h ON c.handler_id = h.id
+        <where>
+            <if test="complaintType != null and complaintType != ''">
+                AND c.complaint_type = #{complaintType}
+            </if>
+            <if test="status != null">
+                AND c.status = #{status}
+            </if>
+            <if test="userId != null">
+                AND c.user_id = #{userId}
+            </if>
+        </where>
+        ORDER BY c.create_time DESC
+    </select>
+
+    <!-- 新增投诉记录 -->
+    <insert id="insert" parameterType="com.food.supervision.entity.Complaint" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO complaint (title, content, image, complaint_type, status, reply, user_id, handler_id, create_time)
+        VALUES (#{title}, #{content}, #{image}, #{complaintType}, #{status}, #{reply}, #{userId}, #{handlerId}, NOW())
+    </insert>
+
+    <!-- 更新投诉记录 -->
+    <update id="update" parameterType="com.food.supervision.entity.Complaint">
+        UPDATE complaint
+        <set>
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="image != null">image = #{image},</if>
+            <if test="complaintType != null">complaint_type = #{complaintType},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="reply != null">reply = #{reply},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="handlerId != null">handler_id = #{handlerId},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除投诉记录 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM complaint WHERE id = #{id}
+    </delete>
+
+    <!-- 按状态分组统计投诉数量 -->
+    <select id="countByStatus" resultType="java.util.Map">
+        SELECT status AS name, COUNT(*) AS value FROM complaint GROUP BY status
+    </select>
+
+</mapper>

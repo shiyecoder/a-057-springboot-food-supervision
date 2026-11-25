@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.food.supervision.mapper.ExpiryHandleMapper">
+
+    <!-- 临期处理记录结果映射 -->
+    <resultMap id="BaseResultMap" type="com.food.supervision.entity.ExpiryHandle">
+        <id column="id" property="id"/>
+        <result column="stock_id" property="stockId"/>
+        <result column="food_id" property="foodId"/>
+        <result column="handle_type" property="handleType"/>
+        <result column="handle_quantity" property="handleQuantity"/>
+        <result column="handle_date" property="handleDate"/>
+        <result column="remark" property="remark"/>
+        <result column="user_id" property="userId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="foodName" property="foodName"/>
+        <result column="userName" property="userName"/>
+        <result column="batchNo" property="batchNo"/>
+    </resultMap>
+
+    <!-- 根据ID查询临期处理记录（关联食品、用户和库存） -->
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT eh.*, fi.name AS foodName, u.real_name AS userName, fs.batch_no AS batchNo
+        FROM expiry_handle eh
+        LEFT JOIN food_info fi ON eh.food_id = fi.id
+        LEFT JOIN sys_user u ON eh.user_id = u.id
+        LEFT JOIN food_stock fs ON eh.stock_id = fs.id
+        WHERE eh.id = #{id}
+    </select>
+
+    <!-- 条件查询临期处理记录列表（关联食品、用户和库存） -->
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT eh.*, fi.name AS foodName, u.real_name AS userName, fs.batch_no AS batchNo
+        FROM expiry_handle eh
+        LEFT JOIN food_info fi ON eh.food_id = fi.id
+        LEFT JOIN sys_user u ON eh.user_id = u.id
+        LEFT JOIN food_stock fs ON eh.stock_id = fs.id
+        <where>
+            <if test="foodId != null">
+                AND eh.food_id = #{foodId}
+            </if>
+            <if test="handleType != null and handleType != ''">
+                AND eh.handle_type = #{handleType}
+            </if>
+            <if test="userId != null">
+                AND eh.user_id = #{userId}
+            </if>
+        </where>
+        ORDER BY eh.create_time DESC
+    </select>
+
+    <!-- 新增临期处理记录 -->
+    <insert id="insert" parameterType="com.food.supervision.entity.ExpiryHandle" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO expiry_handle (stock_id, food_id, handle_type, handle_quantity, handle_date, remark, user_id, create_time)
+        VALUES (#{stockId}, #{foodId}, #{handleType}, #{handleQuantity}, #{handleDate}, #{remark}, #{userId}, NOW())
+    </insert>
+
+    <!-- 更新临期处理记录 -->
+    <update id="update" parameterType="com.food.supervision.entity.ExpiryHandle">
+        UPDATE expiry_handle
+        <set>
+            <if test="stockId != null">stock_id = #{stockId},</if>
+            <if test="foodId != null">food_id = #{foodId},</if>
+            <if test="handleType != null and handleType != ''">handle_type = #{handleType},</if>
+            <if test="handleQuantity != null">handle_quantity = #{handleQuantity},</if>
+            <if test="handleDate != null">handle_date = #{handleDate},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除临期处理记录 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM expiry_handle WHERE id = #{id}
+    </delete>
+
+    <!-- 按处理方式分组统计数量 -->
+    <select id="countByHandleType" resultType="java.util.Map">
+        SELECT handle_type AS name, COUNT(*) AS value FROM expiry_handle GROUP BY handle_type
+    </select>
+
+</mapper>

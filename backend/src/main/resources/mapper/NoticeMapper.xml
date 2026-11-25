@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.food.supervision.mapper.NoticeMapper">
+
+    <!-- 公告结果映射 -->
+    <resultMap id="BaseResultMap" type="com.food.supervision.entity.Notice">
+        <id column="id" property="id"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="notice_type" property="noticeType"/>
+        <result column="status" property="status"/>
+        <result column="publisher_id" property="publisherId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="publisherName" property="publisherName"/>
+    </resultMap>
+
+    <!-- 根据ID查询公告（关联发布人） -->
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT n.*, u.real_name AS publisherName
+        FROM notice n
+        LEFT JOIN sys_user u ON n.publisher_id = u.id
+        WHERE n.id = #{id}
+    </select>
+
+    <!-- 条件查询公告列表（关联发布人） -->
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT n.*, u.real_name AS publisherName
+        FROM notice n
+        LEFT JOIN sys_user u ON n.publisher_id = u.id
+        <where>
+            <if test="title != null and title != ''">
+                AND n.title LIKE CONCAT('%', #{title}, '%')
+            </if>
+            <if test="noticeType != null and noticeType != ''">
+                AND n.notice_type = #{noticeType}
+            </if>
+            <if test="status != null">
+                AND n.status = #{status}
+            </if>
+        </where>
+        ORDER BY n.create_time DESC
+    </select>
+
+    <!-- 新增公告 -->
+    <insert id="insert" parameterType="com.food.supervision.entity.Notice" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO notice (title, content, notice_type, status, publisher_id, create_time)
+        VALUES (#{title}, #{content}, #{noticeType}, #{status}, #{publisherId}, NOW())
+    </insert>
+
+    <!-- 更新公告信息 -->
+    <update id="update" parameterType="com.food.supervision.entity.Notice">
+        UPDATE notice
+        <set>
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="noticeType != null">notice_type = #{noticeType},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="publisherId != null">publisher_id = #{publisherId},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除公告 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM notice WHERE id = #{id}
+    </delete>
+
+</mapper>

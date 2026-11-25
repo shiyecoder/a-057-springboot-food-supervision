@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.food.supervision.mapper.FoodStockMapper">
+
+    <!-- 食品库存结果映射 -->
+    <resultMap id="BaseResultMap" type="com.food.supervision.entity.FoodStock">
+        <id column="id" property="id"/>
+        <result column="food_id" property="foodId"/>
+        <result column="batch_no" property="batchNo"/>
+        <result column="quantity" property="quantity"/>
+        <result column="production_date" property="productionDate"/>
+        <result column="expiry_date" property="expiryDate"/>
+        <result column="warning_days" property="warningDays"/>
+        <result column="warning_status" property="warningStatus"/>
+        <result column="user_id" property="userId"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="foodName" property="foodName"/>
+        <result column="userName" property="userName"/>
+        <result column="remainDays" property="remainDays"/>
+    </resultMap>
+
+    <!-- 根据ID查询库存信息（关联食品和用户） -->
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT s.*, fi.name AS foodName, u.real_name AS userName,
+               DATEDIFF(s.expiry_date, CURDATE()) AS remainDays
+        FROM food_stock s
+        LEFT JOIN food_info fi ON s.food_id = fi.id
+        LEFT JOIN sys_user u ON s.user_id = u.id
+        WHERE s.id = #{id}
+    </select>
+
+    <!-- 条件查询库存列表（关联食品和用户） -->
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT s.*, fi.name AS foodName, u.real_name AS userName,
+               DATEDIFF(s.expiry_date, CURDATE()) AS remainDays
+        FROM food_stock s
+        LEFT JOIN food_info fi ON s.food_id = fi.id
+        LEFT JOIN sys_user u ON s.user_id = u.id
+        <where>
+            <if test="foodId != null">
+                AND s.food_id = #{foodId}
+            </if>
+            <if test="warningStatus != null">
+                AND s.warning_status = #{warningStatus}
+            </if>
+            <if test="userId != null">
+                AND s.user_id = #{userId}
+            </if>
+            <if test="status != null">
+                AND s.status = #{status}
+            </if>
+        </where>
+        ORDER BY s.create_time DESC
+    </select>
+
+    <!-- 查询所有库存信息 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM food_stock
+    </select>
+
+    <!-- 新增库存记录 -->
+    <insert id="insert" parameterType="com.food.supervision.entity.FoodStock" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO food_stock (food_id, batch_no, quantity, production_date, expiry_date, warning_days, warning_status, user_id, status, create_time)
+        VALUES (#{foodId}, #{batchNo}, #{quantity}, #{productionDate}, #{expiryDate}, #{warningDays}, #{warningStatus}, #{userId}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新库存信息 -->
+    <update id="update" parameterType="com.food.supervision.entity.FoodStock">
+        UPDATE food_stock
+        <set>
+            <if test="foodId != null">food_id = #{foodId},</if>
+            <if test="batchNo != null">batch_no = #{batchNo},</if>
+            <if test="quantity != null">quantity = #{quantity},</if>
+            <if test="productionDate != null">production_date = #{productionDate},</if>
+            <if test="expiryDate != null">expiry_date = #{expiryDate},</if>
+            <if test="warningDays != null">warning_days = #{warningDays},</if>
+            <if test="warningStatus != null">warning_status = #{warningStatus},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除库存记录 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM food_stock WHERE id = #{id}
+    </delete>
+
+    <!-- 查询临期预警库存列表（到期天数小于等于预警天数或已过期，且状态正常） -->
+    <select id="selectWarningList" resultMap="BaseResultMap">
+        SELECT s.*, fi.name AS foodName, u.real_name AS userName,
+               DATEDIFF(s.expiry_date, CURDATE()) AS remainDays
+        FROM food_stock s
+        LEFT JOIN food_info fi ON s.food_id = fi.id
+        LEFT JOIN sys_user u ON s.user_id = u.id
+        WHERE (DATEDIFF(s.expiry_date, CURDATE()) &lt;= s.warning_days OR s.expiry_date &lt; CURDATE())
+          AND s.status = 1
+        <if test="warningStatus != null">
+            AND s.warning_status = #{warningStatus}
+        </if>
+        ORDER BY s.create_time DESC
+    </select>
+
+    <!-- 按预警状态分组统计库存数量 -->
+    <select id="countByWarningStatus" resultType="java.util.Map">
+        SELECT warning_status AS name, COUNT(*) AS value FROM food_stock GROUP BY warning_status
+    </select>
+
+</mapper>

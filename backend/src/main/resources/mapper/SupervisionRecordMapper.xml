@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.food.supervision.mapper.SupervisionRecordMapper">
+
+    <!-- 监管检查记录结果映射 -->
+    <resultMap id="BaseResultMap" type="com.food.supervision.entity.SupervisionRecord">
+        <id column="id" property="id"/>
+        <result column="target_user_id" property="targetUserId"/>
+        <result column="check_date" property="checkDate"/>
+        <result column="check_type" property="checkType"/>
+        <result column="check_result" property="checkResult"/>
+        <result column="problem_desc" property="problemDesc"/>
+        <result column="rectify_status" property="rectifyStatus"/>
+        <result column="rectify_deadline" property="rectifyDeadline"/>
+        <result column="rectify_result" property="rectifyResult"/>
+        <result column="supervisor_id" property="supervisorId"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="targetName" property="targetName"/>
+        <result column="supervisorName" property="supervisorName"/>
+    </resultMap>
+
+    <!-- 根据ID查询监管记录（关联被检查单位和检查人员） -->
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT sr.*, t.real_name AS targetName, s.real_name AS supervisorName
+        FROM supervision_record sr
+        LEFT JOIN sys_user t ON sr.target_user_id = t.id
+        LEFT JOIN sys_user s ON sr.supervisor_id = s.id
+        WHERE sr.id = #{id}
+    </select>
+
+    <!-- 条件查询监管记录列表（关联被检查单位和检查人员） -->
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT sr.*, t.real_name AS targetName, s.real_name AS supervisorName
+        FROM supervision_record sr
+        LEFT JOIN sys_user t ON sr.target_user_id = t.id
+        LEFT JOIN sys_user s ON sr.supervisor_id = s.id
+        <where>
+            <if test="targetUserId != null">
+                AND sr.target_user_id = #{targetUserId}
+            </if>
+            <if test="checkResult != null and checkResult != ''">
+                AND sr.check_result = #{checkResult}
+            </if>
+            <if test="rectifyStatus != null">
+                AND sr.rectify_status = #{rectifyStatus}
+            </if>
+            <if test="supervisorId != null">
+                AND sr.supervisor_id = #{supervisorId}
+            </if>
+        </where>
+        ORDER BY sr.create_time DESC
+    </select>
+
+    <!-- 新增监管记录 -->
+    <insert id="insert" parameterType="com.food.supervision.entity.SupervisionRecord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO supervision_record (target_user_id, check_date, check_type, check_result, problem_desc, rectify_status, rectify_deadline, rectify_result, supervisor_id, create_time)
+        VALUES (#{targetUserId}, #{checkDate}, #{checkType}, #{checkResult}, #{problemDesc}, #{rectifyStatus}, #{rectifyDeadline}, #{rectifyResult}, #{supervisorId}, NOW())
+    </insert>
+
+    <!-- 更新监管记录 -->
+    <update id="update" parameterType="com.food.supervision.entity.SupervisionRecord">
+        UPDATE supervision_record
+        <set>
+            <if test="targetUserId != null">target_user_id = #{targetUserId},</if>
+            <if test="checkDate != null">check_date = #{checkDate},</if>
+            <if test="checkType != null">check_type = #{checkType},</if>
+            <if test="checkResult != null and checkResult != ''">check_result = #{checkResult},</if>
+            <if test="problemDesc != null">problem_desc = #{problemDesc},</if>
+            <if test="rectifyStatus != null">rectify_status = #{rectifyStatus},</if>
+            <if test="rectifyDeadline != null">rectify_deadline = #{rectifyDeadline},</if>
+            <if test="rectifyResult != null">rectify_result = #{rectifyResult},</if>
+            <if test="supervisorId != null">supervisor_id = #{supervisorId},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除监管记录 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM supervision_record WHERE id = #{id}
+    </delete>
+
+    <!-- 按检查结果分组统计数量 -->
+    <select id="countByCheckResult" resultType="java.util.Map">
+        SELECT check_result AS name, COUNT(*) AS value FROM supervision_record GROUP BY check_result
+    </select>
+
+</mapper>

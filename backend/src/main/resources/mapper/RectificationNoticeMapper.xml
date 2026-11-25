@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.food.supervision.mapper.RectificationNoticeMapper">
+
+    <!-- 整改通知结果映射 -->
+    <resultMap id="BaseResultMap" type="com.food.supervision.entity.RectificationNotice">
+        <id column="id" property="id"/>
+        <result column="record_id" property="recordId"/>
+        <result column="target_user_id" property="targetUserId"/>
+        <result column="supervisor_id" property="supervisorId"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="requirement" property="requirement"/>
+        <result column="deadline" property="deadline"/>
+        <result column="status" property="status"/>
+        <result column="rectify_reply" property="rectifyReply"/>
+        <result column="rectify_image" property="rectifyImage"/>
+        <result column="rectify_time" property="rectifyTime"/>
+        <result column="review_comment" property="reviewComment"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="targetName" property="targetName"/>
+        <result column="supervisorName" property="supervisorName"/>
+    </resultMap>
+
+    <!-- 根据ID查询整改通知（关联被通知单位和监管人员） -->
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT rn.*, t.real_name AS targetName, s.real_name AS supervisorName
+        FROM rectification_notice rn
+        LEFT JOIN sys_user t ON rn.target_user_id = t.id
+        LEFT JOIN sys_user s ON rn.supervisor_id = s.id
+        WHERE rn.id = #{id}
+    </select>
+
+    <!-- 条件查询整改通知列表（关联被通知单位和监管人员） -->
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT rn.*, t.real_name AS targetName, s.real_name AS supervisorName
+        FROM rectification_notice rn
+        LEFT JOIN sys_user t ON rn.target_user_id = t.id
+        LEFT JOIN sys_user s ON rn.supervisor_id = s.id
+        <where>
+            <if test="targetUserId != null">
+                AND rn.target_user_id = #{targetUserId}
+            </if>
+            <if test="supervisorId != null">
+                AND rn.supervisor_id = #{supervisorId}
+            </if>
+            <if test="status != null">
+                AND rn.status = #{status}
+            </if>
+        </where>
+        ORDER BY rn.create_time DESC
+    </select>
+
+    <!-- 新增整改通知 -->
+    <insert id="insert" parameterType="com.food.supervision.entity.RectificationNotice" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO rectification_notice (record_id, target_user_id, supervisor_id, title, content, requirement, deadline, status, create_time)
+        VALUES (#{recordId}, #{targetUserId}, #{supervisorId}, #{title}, #{content}, #{requirement}, #{deadline}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新整改通知 -->
+    <update id="update" parameterType="com.food.supervision.entity.RectificationNotice">
+        UPDATE rectification_notice
+        <set>
+            <if test="title != null and title != ''">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="requirement != null">requirement = #{requirement},</if>
+            <if test="deadline != null">deadline = #{deadline},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="rectifyReply != null">rectify_reply = #{rectifyReply},</if>
+            <if test="rectifyImage != null">rectify_image = #{rectifyImage},</if>
+            <if test="rectifyTime != null">rectify_time = #{rectifyTime},</if>
+            <if test="reviewComment != null">review_comment = #{reviewComment},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除整改通知 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM rectification_notice WHERE id = #{id}
+    </delete>
+
+</mapper>

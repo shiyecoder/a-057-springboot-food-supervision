@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.food.supervision.mapper.SysRoleMapper">
+
+    <!-- 系统角色结果映射 -->
+    <resultMap id="BaseResultMap" type="com.food.supervision.entity.SysRole">
+        <id column="id" property="id"/>
+        <result column="role_name" property="roleName"/>
+        <result column="role_key" property="roleKey"/>
+        <result column="description" property="description"/>
+        <result column="status" property="status"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 根据ID查询角色 -->
+    <select id="selectById" parameterType="long" resultMap="BaseResultMap">
+        SELECT * FROM sys_role WHERE id = #{id}
+    </select>
+
+    <!-- 条件查询角色列表 -->
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT * FROM sys_role
+        <where>
+            <if test="roleName != null and roleName != ''">
+                AND role_name LIKE CONCAT('%', #{roleName}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 查询所有角色 -->
+    <select id="selectAll" resultMap="BaseResultMap">
+        SELECT * FROM sys_role
+    </select>
+
+    <!-- 新增角色 -->
+    <insert id="insert" parameterType="com.food.supervision.entity.SysRole" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_role (role_name, role_key, description, status, create_time)
+        VALUES (#{roleName}, #{roleKey}, #{description}, #{status}, NOW())
+    </insert>
+
+    <!-- 更新角色信息 -->
+    <update id="update" parameterType="com.food.supervision.entity.SysRole">
+        UPDATE sys_role
+        <set>
+            <if test="roleName != null and roleName != ''">role_name = #{roleName},</if>
+            <if test="roleKey != null and roleKey != ''">role_key = #{roleKey},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="status != null">status = #{status},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <!-- 根据ID删除角色 -->
+    <delete id="deleteById" parameterType="long">
+        DELETE FROM sys_role WHERE id = #{id}
+    </delete>
+
+</mapper>
